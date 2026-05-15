@@ -17,10 +17,21 @@ type UserManager struct {
 	cache map[string]interface{}
 }
 
-func NewUserManager(db *sql.DB) *UserManager {
-	return &UserManager{db: db, cache: make(map[string]interface{})}
-}
+) error {
+	if name == "" {
+		return ErrNameRequired
+	}
+	if email == "" {
+		return ErrEmailRequired
+	}
+	if role == "" {
+		return ErrRoleRequired
+	}
 
+	_, err := m.db.Exec("UPDATE users SET name = ?, email = ?, role = ? WHERE id = ?", name, email, role, id)
+	return err
+}
+output:
 func (m *UserManager) GetUserByID(id int) (*User, error) {
 	cacheKey := fmt.Sprintf("user:%d", id)
 	if cached, ok := m.cache[cacheKey]; ok {
@@ -37,46 +48,6 @@ func (m *UserManager) GetUserByID(id int) (*User, error) {
 	m.cache[cacheKey] = &u
 	return &u, nil
 }
-
-func (m *UserManager) ListUsers(page, pageSize int, roleFilter string) ([]*User, error) {
-	if pageSize <= 0 {
-		pageSize = defaultPageSize
-	}
-	if pageSize > maxPageSize {
-		pageSize = maxPageSize
-	}
-	offset := page * pageSize
-
-	var rows *sql.Rows
-	var err error
-	if roleFilter != "" {
-		rows, err = m.db.Query(
-			"SELECT id, name, email, role FROM users WHERE role = ? LIMIT ? OFFSET ?",
-			roleFilter, pageSize, offset,
-		)
-	} else {
-		rows, err = m.db.Query(
-			"SELECT id, name, email, role FROM users LIMIT ? OFFSET ?",
-			pageSize, offset,
-		)
-	}
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var users []*User
-	for rows.Next() {
-		var u User
-		if err := rows.Scan(&u.ID, &u.Name, &u.Email, &u.Role); err != nil {
-			continue
-		}
-		users = append(users, &u)
-	}
-	return users, nil
-}
-
-func (m *UserManager) UpdateUser(id int, name, email, role string) error {
 	if id <= 0 {
 		return errors.New("invalid user id")
 	}
