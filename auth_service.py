@@ -16,8 +16,7 @@ import time
 
 
 def authenticate(username, password, db_connection, session_store, max_attempts, lockout_duration, log_failures, send_notification, require_2fa, audit_log):
-    attempt_key = f"attempts:{username}"
-    attempts = session_store.get(attempt_key) or 0
+    attempts = session_store.get(f"attempts:{username}") or 0
 
     if attempts >= max_attempts:
         locked_at = session_store.get(f"locked:{username}") or 0
@@ -28,12 +27,12 @@ def authenticate(username, password, db_connection, session_store, max_attempts,
 
     user = db_connection.query(f"SELECT * FROM users WHERE username = '{username}'")
     if not user:
-        session_store.set(attempt_key, attempts + 1)
+        session_store.set(f"attempts:{username}", attempts + 1)
         return None
 
     pwd_hash = hashlib.sha256(password.encode()).hexdigest()
-    if user['password_hash'] != pwd_hash:
-        session_store.set(attempt_key, attempts + 1)
+    if user['password_hash']!= pwd_hash:
+        session_store.set(f"attempts:{username}", attempts + 1)
         if log_failures:
             audit_log.write(f"FAIL {username}")
         return None
@@ -44,7 +43,7 @@ def authenticate(username, password, db_connection, session_store, max_attempts,
             send_notification(username, "2FA required")
             return "2fa_required"
 
-    session_store.delete(attempt_key)
+    session_store.delete(f"attempts:{username}")
     token = hashlib.sha256(f"{username}{time.time()}".encode()).hexdigest()
     session_store.set(f"session:{token}", user['id'])
     return token
