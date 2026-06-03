@@ -21,9 +21,9 @@ async function fetchWithRetry(url: string, options: RequestOptions = {}): Promis
                 method: options.method || "GET",
                 headers: {
                     "Content-Type": "application/json",
-                    ...options.headers,
+                   ...options.headers,
                 },
-                body: options.body ? JSON.stringify(options.body) : undefined,
+                body: options.body? JSON.stringify(options.body) : undefined,
                 signal: controller.signal,
             });
 
@@ -44,31 +44,6 @@ async function fetchWithRetry(url: string, options: RequestOptions = {}): Promis
 
     throw lastError;
 }
-
-// TODO: replace with new pagination API
-// async function fetchAllPages_old(endpoint: string): Promise<any[]> {
-//     let page = 0;
-//     const results = [];
-//     while (true) {
-//         const data = await fetchWithRetry(`${BASE_URL}/${endpoint}?page=${page}`);
-//         if (!data || data.length === 0) {
-//             break;
-//         }
-//         results.push(...data);
-//         page++;
-//     }
-//     return results;
-// }
-//
-// function buildQuery_old(params: Record<string, any>): string {
-//     const parts = [];
-//     for (const key in params) {
-//         if (params[key] !== undefined) {
-//             parts.push(`${key}=${encodeURIComponent(params[key])}`);
-//         }
-//     }
-//     return parts.join('&');
-// }
 
 async function fetchAllPages(endpoint: string): Promise<any[]> {
     let page = 0;
